@@ -1,10 +1,10 @@
 ## Content
-#### [Introduction](#introduction)
-#### [Definition of car park classes](#definition-of-car-park-classes)
-#### [Definition of a car park entity graph](#definition-of-entity-graph)
-#### [Instantiating and using the car park entity graph](#instantiating-and-using-the-car-park-entity-graph)
-#### [Copying and cloning the car park entity graph](#copying-and-cloning-the-car-park-entity-graph)
-#### [Using entity graph validation](#using-entity-graph-validation)
+* [Introduction](#introduction)
+* [Definition of car park classes](#definition-of-car-park-classes)
+* [Definition of a car park entity graph](#definition-of-entity-graph)
+* [Instantiating and using the car park entity graph](#instantiating-and-using-the-car-park-entity-graph)
+* [Copying and cloning the car park entity graph](#copying-and-cloning-the-car-park-entity-graph)
+* [Using entity graph validation](#using-entity-graph-validation)
 
 ## Introduction
 On this page we will demonstrate the use of EntityGraph and its validation mechanism by means of a simple CarPark example. We will show how to define an entity graph for a collection of related entities and how validation rules can be defined that span multiple entities in the graph.
