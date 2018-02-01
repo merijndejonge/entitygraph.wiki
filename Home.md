@@ -1,12 +1,17 @@
 # EntityGraphs
 
-#### [Introduction](#introduction)
-#### [Installation](#installation)
-#### [Use Cases](#useCases)
-#### [Usage](#usage)
-#### [The Entity graph API](#entitygraphapi)
-#### [CrossEntity Data Validation with entity graphs](#crossentityvalidation)
-#### [Partial Save With EntityGraph](partialsavewithentitygraph)
+* [Introduction](#introduction)
+* [Installation](#installation)
+* [Use Cases](#use-cases)
+* [Usage](#usage)
+* [The Entity graph API](#the-entity-graph-api)
+* [CrossEntity Data Validation with entity graphs](#data-validation)
+* ~~Partial Save With EntityGraph~~
+
+[adventureworks]: https://github.com/merijndejonge/entitygraph/blob/master/images/EntityGraphs_adventureworks-small.gif  "Adventure works entity graph"
+
+[entitygraphs]: https://github.com/merijndejonge/entitygraph/blob/master/images/EntityGraphs_entitygraph.gif "Entity Graphs"
+
 
 ### Introduction
 
@@ -18,8 +23,9 @@ Entity graphs are a means to improve this situation. An entity graph is a collec
 
 An example is depicted in the Figure below. It shows part of the AdventureWorks data model. This picture shows the Product entity and its associations. The red-colored entities form an entity graph for Product. It indicates that a Product essentially is formed by the collection of the colored entities and associations.
 
-:: ![Adventureworks entity graph](EntityGraphs_adventureworks-small.gif)
-:: **Figure 1: The entity graph for Product in the Adventure works data model**
+<a name="Figure-1"></a>
+![Alt text][adventureworks]
+**Figure 1: The entity graph for Product in the Adventure works data model**
 
 ### Installation
 To install EntityGraph you can either:
@@ -131,8 +137,10 @@ The second layer is RIA specific. It (re-)implements several operations of a RIA
 
 The unit tests that are part of the entity graph implementation contain examples of all of these features. Please have a look there for further information. These tests are using the following data models, with corresponding entity graphs.
 
-:: ![](EntityGraphs_entitygraph.gif)
-:: **Figure 2: The entity graphs for the unit tests of the entity graph implementation**
+<a name="Figure-2"></a>
+![Alt text][entitygraphs]
+
+**Figure 2: The entity graphs for the unit tests of the entity graph implementation**
 
 ### Data Validation
 
