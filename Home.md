@@ -12,6 +12,7 @@
 
 [entitygraphs]: https://github.com/merijndejonge/entitygraph/blob/master/images/EntityGraphs_entitygraph.gif "Entity Graphs"
 
+_This document is the original EntityGraph documentation and needs to be updated because there are still parts specific for WCF RIA services._
 
 ### Introduction
 
