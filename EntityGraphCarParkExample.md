@@ -45,8 +45,7 @@ public abstract class Car : INotifyPropertyChanged
     public Owner Owner { get; set; }
     public event PropertyChangedEventHandler PropertyChanged;
 
-    [NotifyPropertyChangedInvocator]
-    protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+    protected virtual void OnPropertyChanged(string propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
@@ -111,6 +110,7 @@ public class PersonCar : Car
             new Door(),
             new Door(),
             new Door(),
+            new Door(),
             new Door()
         };
         Engine = new Engine {EngineType = EngineType.Benzin};
@@ -138,8 +138,7 @@ public class Engine : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler PropertyChanged;
 
-    [NotifyPropertyChangedInvocator]
-    protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+    protected virtual void OnPropertyChanged(string propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
@@ -172,21 +171,21 @@ public class Trailer { }
 Now that we have defined all entity classes for this example, we can define an entity graph that spans (a subset of) the associations between the entities. An entity graph is defined by its shape (an instance of the class `EntityGraphShape`). A shape is defined in terms of a collection of edges. In this example we define an entity graph for `CarPark` and include all associations except for the association from `Car` to `Owner`. We create the shape by extending `CarPark` with the `Shape` property:
 
 ```c#
-public class CarPark : Entity
+public class CarPark
 {
-    private static EntityGraphShape _shape =
-        new EntityGraphShape()
-            .Edge<CarPark, Car>(CarPark => CarPark.Cars)
-            .Edge<Car, Wheel>(Car => Car.Wheels)
-            .Edge<Car, Door>(Car => Car.Doors)
-            .Edge<Car, Engine>(Car => Car.Engine)
-            .Edge<Truck, Trailer>(Truck => Truck.Trailer);
-    public static EntityGraphShape Shape { get { return _shape; } }
     public ObservableCollection<Car> Cars { get; set; }
+
+    public static readonly EntityGraphShape Shape =
+        new EntityGraphShape()
+            .Edge<CarPark, Car>(carPark => carPark.Cars)
+            .Edge<Car, Wheel>(car => car.Wheels)
+            .Edge<Car, Door>(car => car.Doors)
+            .Edge<Car, Engine>(car => car.Engine)
+            .Edge<Truck, Trailer>(truck => truck.Trailer);
 }
 ```
 
-As you can see, an `EntityGraphShape` object is constructed from a collection of strongly-types edges. Each edge is a lambda expression that maps an entity type to an association (e.g., `Car => Car.Engine`) or association collection (e.g., `Car => car.Engine`). This graph shape defines that all cars of a car park are included, that the wheels, doors, and engine of a car are included, and that the trailer of a truck is included.
+As you can see, an `EntityGraphShape` object is constructed from a collection of strongly-typed edges. Each edge is a lambda expression that maps an entity type to an association (e.g., `Car => Car.Engine`) or association collection (e.g., `Car => car.Wheels`). This graph shape defines that all cars of a car park are included, that the wheels, doors, and engine of a car are included, and that the trailer of a truck is included.
 
 [Back to top](#content)
 ## Instantiating and using the car park entity graph
@@ -202,13 +201,13 @@ var carPark = new CarPark
 }
 ```
 
-For instantiating an entity graph we make use of the entity graph extension methods defined in `RiaServicesContrib.DomainServices.Client`. Therefore we add the following using statement:
+For instantiating an entity graph we make use of entity graph extension methods defined in `OpenSoftware.EntityGraph.Net`. Therefore we add the following using statement:
 
 ```c#
-using RiaServicesContrib.DomainServices.Client;
+using OpenSoftware.EntityGraph.Net;
 ```
 
-Now we are ready to instantiate an entitygraph according to the graph shape that we defined earlier:
+Now we are ready to instantiate an entity graph according to the graph shape that we defined earlier:
 
 ```c#
 var graph = carPark.EntityGraph(CarPark.Shape);
@@ -232,11 +231,10 @@ Console.WriteLine(graph.OfType<Car>().Count(); // outputs 3
 ```
 
 [Back to top](#content)
-## Copying and cloning the car park entity graph
+## Copying the car park entity graph
 
-The entity graph API contains a clone and a copy method, which will duplicate the entities in an entity graph and their associations. The difference between the two is that `Clone` will copy the values for keys, while `Copy` doesn't. The result is that a clone is really identical to its source (if you save it to a database, it will complain that an entity with the same key already exists), while a copy has its own identity and can be stored in the database. Both have their typical use cases.
-
-Both for cloning and for copying, only the entities and associations in the entity graph are copied/cloned. Associations to entities outside the graph are left untouched. For non-association properties, only those marked with the `[DataMember](DataMember)` attribute are copied/cloned.
+The entity graph API contains a copy method, which will duplicate the entities in an entity graph and their associations. 
+Only the entities and associations in the entity graph are copied. Associations to entities outside the graph are left untouched. Only associations and properties are copied.
 
 For example, lets create an owner for the truck and personCar in our initial carPark;
 
@@ -246,13 +244,13 @@ truck.Owner = owner;
 personCar.Owner = owner;
 ```
 
-If we now copy (or clone) the car park as follows:
+If we now copy the car park as follows:
 
 ```c#
 var copy = graph.Copy();
 ```
 
-We get a new car park with a new truck and a new person car, both with new wheels, doors, and engines. However, the new cars have the same owner. In other words, because Car.Owner is not an edge in the entity graph, truck.Owner and personCar.owner are not copied (or cloned).
+We get a new car park with a new truck and a new person car, both with new wheels, doors, and engines. However, the new cars have the same owner. In other words, because Car.Owner is not an edge in the entity graph, truck.Owner and personCar.owner are not copied.
 
 [Back to top](#content)
 ## Using entity graph validation
@@ -264,7 +262,7 @@ Our first example of a validation rule is a rule that checks that a truck has on
 public class TruckDoorsValidator : ValidationRule
 {
     public TruckDoorsValidator() :
-        base(InputOutput<Truck, IEnumerable<Door>>(Truck => Truck.Doors)) 
+        base(InputOutput<Truck, IEnumerable<Door>>(truck => truck.Doors)) 
     { }
 
     public ValidationResult Validate(IEnumerable<Door> doors)
@@ -283,31 +281,38 @@ public class TruckDoorsValidator : ValidationRule
 
 This class defines a validation rule, which is expressed in the method `Validate` and a signature for that rule defined in the constructor. The signature consists of a single input-output parameter, which is a path expression that starts from an entity of type `Truck` and ends at a property of type `IEnumerable<Door>`. An input-output parameter indicates that the validation rule is triggered when the property is changed and that a validation error is set for this property when validation fails (we'll see an example of an input-only parameter in a minute).
 
-To enable evaluation of this rule, we have to register it. This can be by registering its type, or by registering the assembly that contains this validator. in the latter case, all validators contained in the assembly registered:
+To enable evaluation of this rule, we have to register it. We do this by setting the `Validator` property of the entitygraph:
 
 ```c#
-MEFValidationRules.RegisterAssembly(typeof(CarPark).Assembly);
+graph.Validator = new ValidationEngine
+{
+    RulesProvider = new SimpleValidationRulesProvider<ValidationResult> {new TruckDoorsValidator()}
+};
 ```
+This initializes a new validation engine for the graph with a simple rules provider. A rules provider, as it name suggests, provides validation rules to the validation engine. You can create your own rules providers. For instance, to retrieve all validators from a given set of assemblies. The provider used in this example simply consumes a list of pre-defined validation rules. The validation engine is used by the entity graph to validate the controlled entities according to the rules of the rules provider when properties or collections change in the entity graph.
 
-Once a car park entity graph is instantiated validation will be performed automatically:
-
+After a validation engine is instantiated, the entity graph will use it to validate its controlled entities.
 ```c#
 var graph = carPark.EntityGraph(CarPark.Shape);
+graph.Validator = new ValidationEngine
+{
+    RulesProvider = new SimpleValidationRulesProvider<ValidationResult> {new TruckDoorsValidator()}
+};
 truck.Doors.Add(new Door());
 Assert.IsTrue(truck.HasValidationErrors);
 ```
 
 [Back to top](#content)
 ### Cross entity validation
-The previous validation example does not add a lot compared to the standard RIA validation. So lets consider another, cross entity. validation rule:
+The previous validation example is performing a rather basic validation rule. So lets consider more advanced, cross entity, validation rule:
 
 ```c#
 public class TruckEngineValidator : ValidationRule
 {
     public TruckEngineValidator() :
         base(
-         InputOutput<Truck, Engine>(Truck => Truck.Engine),
-         InputOnly<Truck, EngineType>(Truck => Truck.Engine.EngineType)
+         InputOutput<Truck, Engine>(truck => truck.Engine),
+         InputOnly<Truck, EngineType>(truck => truck.Engine.EngineType)
         ) 
     { }
 
@@ -325,16 +330,18 @@ public class TruckEngineValidator : ValidationRule
 }
 ```
 
-This validator checks if truck has a diesel engine. Two parameter expressions are used. The first is a path to a truck's engine, the second to the engine type of an engine. Observe that this validator is an example of cross-entity validation because two different entities are involved (Tuck and Engine). The validator is invoked when either the Engine property changes or the type of an engine. In any case we will never put a validation error on the engine but only on the truck. The second niput parameter is therefore an input-only parameter. It will trigger validation, but will never put the owning entity (Engine in the example) in a validation error state.
+This validator checks if a truck has a diesel engine. Two parameter expressions are used. The first is a path to a truck's engine, the second to the engine type of an engine. Observe that this validator is an example of cross-entity validation because two different entities are involved (Truck and Engine). The validator is invoked when either the Engine property changes or the type of an engine. In any case we will never put a validation error on the engine but only on the truck. The second input parameter is therefore an input-only parameter. It will trigger validation, but will never put the owning entity (Engine in the example) in a validation error state.
 
 Observe that the `Validate` method only performs validation and sets the `Result` property to some error string in case of a validation error. The method does not attach validation errors to properties. It is the underlying validation engine that will distribute the validation errors across the properties of the involved entities according to the validation rule's signature:
 
 ```c#
 Assert.IsFalse(truck.HasValidationErrors);
 Assert.IsFalse(truck.Engine.HasValidationErrors);
+
 truck.Engine.EngineType = EngineType.Benzin;
 Assert.IsTrue(truck.HasValidationErrors);
 Assert.IsFalse(truck.Engine.HasValidationErrors);
+
 truck.Engine.EngineType = EngineType.Diesel;
 Assert.IsFalse(truck.HasValidationErrors);
 Assert.IsFalse(truck.Engine.HasValidationErrors);
@@ -350,8 +357,8 @@ The previous example demonstrated the use of cross-entity validation where the i
     {
         public UniqIds()
             : base(
-                InputOutput<Car, string>(Car1 => Car1.Id),
-                InputOutput<Car, string>(Car2 => Car2.Id)
+                InputOutput<Car, string>(car1 => car1.Id),
+                InputOutput<Car, string>(car2 => car2.Id)
             )
         { }
 
@@ -369,18 +376,18 @@ The previous example demonstrated the use of cross-entity validation where the i
     }
 ```
 
-The signature of this rule consists of two path expressions from `Car` to `Id`. Since the lambda's arguments have different names (i.e., `Car1` and `Car2`), they can be bound to different `Car` instances. This results in a computation of the different permutations of cars in the entity graph and evaluation of the validation rule for each of them. That is, if the Id if a car changes, all permutations that include that car are evaluated:
+The signature of this rule consists of two path expressions from `Car` to `Id`. Since the lambda's arguments have different names (i.e., `car1` and `car2`), they can be bound to different `Car` instances. This results in a computation of the different permutations of cars in the entity graph and evaluation of the validation rule for each of them. That is, if the Id if a car changes, all permutations that include that car are evaluated:
 
 ```c#
 Assert.IsFalse(truck.HasValidationErrors);
 Assert.IsFalse(personCar.HasValidationErrors);
+
 truck.Id = personCar.Id; // make the truck id equal to personcar's id
 Assert.IsTrue(truck.HasValidationErrors);
 Assert.IsTrue(personCar.HasValidationErrors);
+
 personCar.id = "1"; // change personcar's id to make unique
 Assert.IsFalse(truck.HasValidationErrors);
 Assert.IsFalse(personCar.HasValidationErrors);
 ```
-
-Like registering validation rules you can also unregister validation rules. This can also per type (using `MEFValidationRules.UnregisterType`) or per assembly (using MEFValidationRules.UnregisterAssembly). This will stop evaluating the corresponding validation rules.
 [Back to top](#content)
