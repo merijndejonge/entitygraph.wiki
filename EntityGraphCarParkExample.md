@@ -22,26 +22,34 @@ public class CarPark
 `Car` is an abstract base class. Each car has an Id (we'll show later how to use validation to enforce uniqueness). Furthermore, a car has an engine, a collection of wheels, and a collection of doors. A car has a single owner:
 
 ```c#
-public abstract class Car
+public abstract class Car : INotifyPropertyChanged
 {
-    public string _id;
-    [DataMember](DataMember)
+    private string _id;
+
     public string Id
     {
-        get { return _id; }
+        get => _id;
         set
         {
-            if(_id != value)
+            if (_id != value)
             {
                 _id = value;
-                RaisePropertyChanged("Id");
+                OnPropertyChanged();
             }
         }
     }
-    public Engine Engine { get; set; }
+
     public ObservableCollection<Wheel> Wheels { get; set; }
     public ObservableCollection<Door> Doors { get; set; }
+    public Engine Engine { get; set; }
     public Owner Owner { get; set; }
+    public event PropertyChangedEventHandler PropertyChanged;
+
+    [NotifyPropertyChangedInvocator]
+    protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
 }
 ```
 
@@ -59,14 +67,28 @@ public class Truck : Car
             new Wheel(),
             new Wheel(),
             new Wheel(),
-            new Wheel()};
+            new Wheel()
+        };
         Doors = new ObservableCollection<Door>
         {
             new Door(),
-            new Door()};
-        Engine = new Engine { EngineType = EngineType.Diesel };
+            new Door()
+        };
+        Engine = new Engine {EngineType = EngineType.Diesel};
     }
-    public Trailer Trailer { get; set; }
+
+    private Trailer _trailer;
+
+    public Trailer Trailer
+    {
+        get => _trailer;
+        set
+        {
+            if (_trailer == value) return;
+            _trailer = value;
+            OnPropertyChanged();
+        }
+    }
 }
 ```
 
@@ -89,10 +111,9 @@ public class PersonCar : Car
             new Door(),
             new Door(),
             new Door(),
-            new Door(),
             new Door()
         };
-        Engine = new Engine { EngineType = EngineType.Benzin };
+        Engine = new Engine {EngineType = EngineType.Benzin};
     }
 }
 ```
@@ -100,21 +121,27 @@ public class PersonCar : Car
 Next, we define the class `Engine` , which has a single property, `EngineType`, that indicates the type of the engine:
 
 ```c#
-public class Engine
+public class Engine : INotifyPropertyChanged
 {
     private EngineType _engineType;
-    [DataMember](DataMember)
+
     public EngineType EngineType
     {
-        get { return _engineType; }
+        get => _engineType;
         set
         {
-            if(_engineType != value)
-            {
-                _engineType = value;
-                RaisePropertyChanged("EngineType");
-            }
+            if (_engineType == value) return;
+            _engineType = value;
+            OnPropertyChanged();
         }
+    }
+
+    public event PropertyChangedEventHandler PropertyChanged;
+
+    [NotifyPropertyChangedInvocator]
+    protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
 ```
